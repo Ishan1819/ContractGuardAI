@@ -60,6 +60,9 @@ class ContractGuardOrchestrator:
             return {"intent": existing}
 
         request = state.get("request", "").lower()
+        if self._is_explicit_calendar_reminder_request(request):
+            return {"intent": "calendar_management"}
+
         if state.get("prior_assistant_answer"):
             try:
                 decision = get_chat_model().with_structured_output(
@@ -149,6 +152,18 @@ class ContractGuardOrchestrator:
         )
 
     @staticmethod
+    def _is_explicit_calendar_reminder_request(request: str) -> bool:
+        if re.search(r"\b(email|e-mail|mail|inbox)\b", request):
+            return False
+        return bool(
+            re.search(
+                r"\b(?:create|add|set|schedule|put)\b.{0,100}\breminder\b"
+                r".{0,40}\b(?:on|for)\s+\d{4}-\d{2}-\d{2}\b",
+                request,
+            )
+        )
+
+    @staticmethod
     def _references_previous_answer(request: str) -> bool:
         delivery_intent = re.search(
             r"\b(email|e-mail|mail|send|forward|share|inbox|copy|deliver)\b",
@@ -169,6 +184,11 @@ class ContractGuardOrchestrator:
         request: str,
         error: Exception,
     ) -> dict[str, Any]:
+        if cls._is_explicit_calendar_reminder_request(request):
+            return {
+                "intent": "calendar_management",
+                "errors": [f"Router fallback: {type(error).__name__}"],
+            }
         if cls._is_notification_request(request):
             return {
                 "intent": "notification",

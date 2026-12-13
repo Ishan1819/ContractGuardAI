@@ -1,3 +1,4 @@
+import json
 import os
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -27,6 +28,7 @@ def load_user_credentials(
     token_path: Path,
     scopes: Sequence[str],
 ) -> Credentials:
+    credentials: Credentials
     if token_path.exists():
         try:
             credentials = Credentials.from_authorized_user_file(
@@ -37,45 +39,61 @@ def load_user_credentials(
                 "The saved Google Calendar token is unreadable. "
                 "Reauthorize using the configured OAuth client."
             ) from None
-
-        if credentials.valid:
-            return credentials
-        if credentials.expired and credentials.refresh_token:
+    else:
+        token_json = os.getenv("GOOGLE_CALENDAR_TOKEN_JSON", "").strip()
+        if token_json:
             try:
-                credentials.refresh(Request())
-            except (RefreshError, GoogleAuthError, OSError):
+                token_info = json.loads(token_json)
+                if not isinstance(token_info, dict):
+                    raise ValueError("OAuth token must be a JSON object")
+                credentials = Credentials.from_authorized_user_info(
+                    token_info,
+                    list(scopes),
+                )
+            except (GoogleAuthError, TypeError, ValueError):
                 raise RuntimeError(
-                    "Google Calendar authorization could not be refreshed. "
-                    "Reauthorize the existing Google account."
+                    "GOOGLE_CALENDAR_TOKEN_JSON is invalid. Provide the "
+                    "authorized-user token JSON for the configured Google account."
+                ) from None
+        else:
+            if not client_secrets_path.is_file():
+                raise FileNotFoundError(
+                    "Google Calendar OAuth client JSON is unavailable. Configure "
+                    "GOOGLE_CALENDAR_CLIENT_SECRETS with the existing Desktop app "
+                    "OAuth client file, or provide GOOGLE_CALENDAR_TOKEN_JSON."
+                )
+
+            try:
+                flow = InstalledAppFlow.from_client_secrets_file(
+                    str(client_secrets_path),
+                    list(scopes),
+                )
+                with redirect_stdout(sys.stderr):
+                    credentials = flow.run_local_server(port=0, open_browser=True)
+            except (GoogleAuthError, OSError, ValueError):
+                raise RuntimeError(
+                    "Google Calendar authorization did not complete. "
+                    "Finish the browser consent flow and retry."
                 ) from None
             _save_credentials(credentials, token_path)
             return credentials
-        raise RuntimeError(
-            "The saved Google Calendar token is invalid or cannot be refreshed. "
-            "Reauthorize the existing Google account."
-        )
 
-    if not client_secrets_path.is_file():
-        raise FileNotFoundError(
-            "Google Calendar OAuth client JSON is unavailable. Configure "
-            "GOOGLE_CALENDAR_CLIENT_SECRETS with the existing Desktop app "
-            "OAuth client file."
-        )
-
-    try:
-        flow = InstalledAppFlow.from_client_secrets_file(
-            str(client_secrets_path),
-            list(scopes),
-        )
-        with redirect_stdout(sys.stderr):
-            credentials = flow.run_local_server(port=0, open_browser=True)
-    except (GoogleAuthError, OSError, ValueError):
-        raise RuntimeError(
-            "Google Calendar authorization did not complete. "
-            "Finish the browser consent flow and retry."
-        ) from None
-    _save_credentials(credentials, token_path)
-    return credentials
+    if credentials.valid:
+        return credentials
+    if credentials.expired and credentials.refresh_token:
+        try:
+            credentials.refresh(Request())
+        except (RefreshError, GoogleAuthError, OSError):
+            raise RuntimeError(
+                "Google Calendar authorization could not be refreshed. "
+                "Reauthorize the existing Google account."
+            ) from None
+        _save_credentials(credentials, token_path)
+        return credentials
+    raise RuntimeError(
+        "The saved Google Calendar token is invalid or cannot be refreshed. "
+        "Reauthorize the existing Google account."
+    )
 
 
 def load_calendar_credentials(config: CalendarConfig) -> Credentials:

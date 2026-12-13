@@ -495,6 +495,10 @@ class CalendarService:
         body: dict[str, Any] = {
             "summary": title,
             "description": description.strip(),
+            "reminders": {
+                "useDefault": False,
+                "overrides": [{"method": "popup", "minutes": 0}],
+            },
         }
         if (start_time is None) != (end_time is None):
             raise ValueError("start_time and end_time must be provided together")

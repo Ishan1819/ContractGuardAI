@@ -297,6 +297,36 @@ def test_router_classifies_indirect_request_to_email_previous_answer(
     assert result["email_previous_answer"] is True
 
 
+def test_router_sends_dated_calendar_reminders_to_calendar() -> None:
+    orchestrator = ContractGuardOrchestrator(FakeManager())
+
+    result = asyncio.run(
+        orchestrator._router(
+            {
+                "request": (
+                    "Create a reminder on 2027-08-09 regarding the renewal notice"
+                ),
+                "prior_assistant_answer": "Previous answer",
+            }
+        )
+    )
+
+    assert result["intent"] == "calendar_management"
+    assert result.get("email_previous_answer") is not True
+
+
+def test_router_keeps_explicit_email_reminders_in_notification_workflow() -> None:
+    orchestrator = ContractGuardOrchestrator(FakeManager())
+
+    result = asyncio.run(
+        orchestrator._router(
+            {"request": "Send an email reminder on 2027-08-09"}
+        )
+    )
+
+    assert result["intent"] == "notification"
+
+
 def test_orchestrator_routes_and_finalizes(monkeypatch) -> None:
     monkeypatch.setattr(
         "app.agents.document_agent.get_chat_model",

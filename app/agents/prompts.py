@@ -6,6 +6,9 @@ ROUTE_PROMPT = """Classify this ContractGuard request into exactly one category:
   or deleting Google Calendar events
 - mixed: the request clearly requires coordinated document and contract processing
 
+An explicitly dated request to create a calendar reminder is
+calendar_management, not notification. A request to send an email reminder
+remains notification.
 If the user asks to email, share, forward, copy, or otherwise deliver a previous
 assistant answer, report, comparison, or table, set email_previous_answer=true
 and choose notification, even when the phrasing is indirect.

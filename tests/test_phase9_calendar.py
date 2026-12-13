@@ -168,6 +168,24 @@ def test_calendar_service_creates_tracks_and_deduplicates_events(
     assert linked[0]["event_id"] == created["event_id"]
 
 
+def test_calendar_reminder_event_uses_popup_without_email_updates(
+    tmp_path: Path,
+) -> None:
+    service, _, api = create_service(tmp_path)
+
+    service.create_calendar_event(
+        title="Renewal notice",
+        event_date="2027-08-09",
+        approved=True,
+    )
+
+    assert api.last_insert_parameters["sendUpdates"] == "none"
+    assert api.last_insert_parameters["body"]["reminders"] == {
+        "useDefault": False,
+        "overrides": [{"method": "popup", "minutes": 0}],
+    }
+
+
 def test_calendar_service_reads_updates_and_deletes_only_after_approval(
     tmp_path: Path,
 ) -> None:
@@ -334,6 +352,30 @@ def test_calendar_oauth_config_reuses_existing_names_and_paths(
     assert config.token_path == token_path
     assert config.calendar_id == "employee@example.com"
     assert config.time_zone == "Asia/Kolkata"
+
+
+def test_calendar_oauth_loads_authorized_token_from_environment(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class ValidCredentials:
+        valid = True
+
+    credentials = ValidCredentials()
+    monkeypatch.setenv("GOOGLE_CALENDAR_TOKEN_JSON", '{"token":"private"}')
+    monkeypatch.setattr(
+        auth.Credentials,
+        "from_authorized_user_info",
+        lambda info, scopes: credentials,
+    )
+
+    result = auth.load_user_credentials(
+        tmp_path / "missing-oauth-client.json",
+        tmp_path / "missing-calendar-token.json",
+        auth.CALENDAR_SCOPES,
+    )
+
+    assert result is credentials
 
 
 def test_expired_calendar_oauth_token_refreshes_without_logging_secrets(
@@ -692,6 +734,37 @@ def test_calendar_agent_preserves_explicit_deadline_and_lead_time(
     assert proposal["reminder_days_before"] == 14
     assert "deadline on 2028-12-31" in result["summary"]
     assert "notification: 2028-12-17" in result["summary"]
+
+
+def test_calendar_agent_turns_dated_reminder_into_calendar_event(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    action = {
+        "action": "create_deadline_reminder",
+        "deadline_type": "renewal",
+    }
+    monkeypatch.setattr(
+        "app.agents.google_calendar_agent.get_chat_model",
+        lambda **kwargs: FakeCalendarPlanner(action),
+    )
+    manager = FakeCalendarManager()
+    agent = GoogleCalendarAgent(manager)
+
+    result = asyncio.run(
+        agent.run(
+            {
+                "request": (
+                    "Create a reminder on 2027-08-09 regarding the renewal notice"
+                )
+            }
+        )
+    )["calendar_result"]
+
+    assert result["confirmation_required"] is True
+    assert result["proposed_action"]["action"] == "create_calendar_event"
+    assert result["proposed_action"]["title"] == "Renewal notice"
+    assert result["proposed_action"]["event_date"] == "2027-08-09"
+    assert manager.calls == []
 
 
 def test_calendar_agent_uses_only_selected_calendar_id() -> None:

@@ -85,8 +85,11 @@ review.
   one.
 - Google OAuth is lazy: the app can start and discover MCP tools without
   signing in. The first Calendar API call opens the OAuth browser flow if no
-  valid saved token exists. Keep the OAuth client and token files private; do
-  not copy them into the project or commit them.
+  valid saved token exists. For headless deployments, set
+  `GOOGLE_CALENDAR_TOKEN_JSON` to the authorized-user token JSON created by
+  signing in locally. Keep OAuth client and token data private; never commit
+  them. Calendar event alerts use popup reminders and do not inherit email
+  reminders from the Google Calendar account.
 
 ## Run
 
@@ -273,6 +276,11 @@ In normal use, FastAPI starts it automatically along with the other MCP
 servers. Calendar OAuth runs on the first API call if a valid saved token is
 not available; use the existing OAuth client file or set
 `GOOGLE_CALENDAR_CLIENT_SECRETS` and `GOOGLE_CALENDAR_TOKEN_PATH` in `.env`.
+On a headless host such as Render, complete OAuth locally first and set
+`GOOGLE_CALENDAR_TOKEN_JSON` to the resulting authorized-user token JSON as a
+private environment variable. A calendar reminder created in the assistant is
+proposed for approval, then added as a Calendar event with a popup alert; it
+does not create or send an email reminder.
 
 ## Testing
 

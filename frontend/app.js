@@ -485,7 +485,10 @@ function addChatMessage(role, text, sources = []) {
 }
 
 function isCalendarRequest(question) {
-  return /\b(calendar|meeting|schedule|availability|event|invite|reschedule|appointment)\b/i.test(question)
+  const explicitDatedReminder = !/\b(email|e-mail|mail|inbox)\b/i.test(question)
+    && /\b(?:create|add|set|schedule|put)\b.{0,100}\breminder\b.{0,40}\b(?:on|for)\s+\d{4}-\d{2}-\d{2}\b/i.test(question);
+  return explicitDatedReminder
+    || /\b(calendar|meeting|schedule|availability|event|invite|reschedule|appointment)\b/i.test(question)
     || /\b(deadline|renewal|payment|obligation)\s+reminder\b/i.test(question);
 }
 
