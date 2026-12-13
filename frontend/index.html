@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>ContractGuard AI</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="/" aria-label="ContractGuard home">
+          <span class="brand-mark">CG</span>
+          <span><strong>ContractGuard</strong><small>Contract intelligence</small></span>
+        </a>
+        <div class="sidebar-label">Workspace</div>
+        <nav class="main-nav" aria-label="Main navigation">
+          <button class="nav-link active" data-page="dashboard"><span>▦</span>Dashboard</button>
+          <button class="nav-link" data-page="contracts"><span>▤</span>Contracts</button>
+          <button class="nav-link" data-page="assistant"><span>✦</span>AI assistant</button>
+          <button class="nav-link" data-page="obligations"><span>✓</span>Obligations</button>
+          <button class="nav-link" data-page="calendar"><span>◷</span>Calendar</button>
+          <button class="nav-link" data-page="notifications"><span>◷</span>Notifications</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <span class="status-dot"></span>
+          <span>Connected to local workspace</span>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Open navigation">☰</button>
+          <div>
+            <p class="eyebrow">CONTRACT OPERATIONS</p>
+            <h1 id="page-heading">Dashboard</h1>
+          </div>
+          <button class="button button-primary topbar-action" data-navigate="contracts">Upload contract</button>
+        </header>
+
+        <div class="page-content">
+          <section class="page-view active" id="page-dashboard">
+            <div class="section-intro">
+              <div><h2>Overview</h2><p>A clear view of your contracts and upcoming work.</p></div>
+              <button class="button button-secondary" id="refresh-dashboard">Refresh</button>
+            </div>
+            <div class="stats-grid">
+              <article class="stat-card"><span>Total contracts</span><strong id="stat-contracts">—</strong><small>In your workspace</small></article>
+              <article class="stat-card"><span>Active contracts</span><strong id="stat-active">—</strong><small>Currently in effect</small></article>
+              <article class="stat-card"><span>Upcoming renewals</span><strong id="stat-renewals">—</strong><small>Within 60 days</small></article>
+              <article class="stat-card"><span>Pending obligations</span><strong id="stat-pending">—</strong><small>Awaiting completion</small></article>
+              <article class="stat-card stat-card-alert"><span>Overdue obligations</span><strong id="stat-overdue">—</strong><small>Require attention</small></article>
+            </div>
+            <div class="content-grid">
+              <article class="panel">
+                <div class="panel-heading"><div><h3>Upcoming renewals</h3><p>Renewal dates in the next 60 days</p></div><button class="text-button" data-navigate="contracts">View contracts</button></div>
+                <div class="table-wrap"><table><thead><tr><th>Contract</th><th>Vendor</th><th>Renewal date</th></tr></thead><tbody id="renewals-table"></tbody></table></div>
+                <p class="empty-state hidden" id="renewals-empty">No upcoming renewals found.</p>
+              </article>
+              <article class="panel">
+                <div class="panel-heading"><div><h3>Overdue obligations</h3><p>Items past their due date</p></div><button class="text-button" data-navigate="obligations">View obligations</button></div>
+                <div class="compact-list" id="overdue-list"></div>
+                <p class="empty-state hidden" id="overdue-empty">No overdue obligations.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="page-view" id="page-contracts">
+            <div class="section-intro">
+              <div><h2>Contracts</h2><p>Manage uploaded vendor agreements and open a contract-specific assistant.</p></div>
+            </div>
+            <article class="panel upload-panel">
+              <div class="upload-copy"><span class="upload-icon">↑</span><div><h3>Upload a contract</h3><p>Choose a text-based PDF up to 25 MB. Extraction may take a moment.</p></div></div>
+              <div class="upload-controls"><input id="contract-file" type="file" accept="application/pdf,.pdf"><button class="button button-primary" id="upload-button">Upload and extract</button></div>
+              <div class="inline-status" id="upload-status" role="status"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-heading contracts-heading"><div><h3>All contracts</h3><p id="contract-count">Loading contracts…</p></div><label class="search-control"><span>⌕</span><input id="contract-search" type="search" placeholder="Search contract or vendor"></label></div>
+              <div class="table-wrap"><table><thead><tr><th>Contract</th><th>Vendor</th><th>Status</th><th>Renewal</th><th>Actions</th></tr></thead><tbody id="contracts-table"></tbody></table></div>
+              <p class="empty-state hidden" id="contracts-empty">No contracts match your search.</p>
+            </article>
+          </section>
+
+          <section class="page-view" id="page-assistant">
+            <div class="section-intro"><div><h2>AI assistant</h2><p>Ask evidence-based questions about your contract collection.</p></div></div>
+            <div class="assistant-layout">
+              <article class="panel assistant-panel">
+                <div class="mode-switch" role="group" aria-label="Assistant scope">
+                  <button class="mode-button active" data-mode="single_contract"><strong>Single contract</strong><small>Ask about one selected PDF</small></button>
+                  <button class="mode-button" data-mode="all_contracts"><strong>All contracts</strong><small>Search the entire workspace</small></button>
+                </div>
+                <div class="contract-picker" id="contract-picker">
+                  <label for="assistant-contract-search">Find a contract</label>
+                  <input id="assistant-contract-search" type="search" placeholder="Search by contract or vendor">
+                  <label class="sr-only" for="assistant-contract">Select contract</label>
+                  <select id="assistant-contract"><option value="">Choose a contract…</option></select>
+                  <div class="selected-contract-banner hidden" id="selected-contract-banner"></div>
+                </div>
+                <div class="scope-note" id="scope-note">Answers use only the selected contract. Sources include page references when available.</div>
+                <div class="chat-log" id="chat-log" aria-live="polite">
+                  <div class="chat-welcome"><span class="welcome-mark">✦</span><h3>What would you like to know?</h3><p>Ask about payment terms, obligations, renewal dates, or specific clauses.</p></div>
+                </div>
+                <div class="chat-loading hidden" id="chat-loading"><span class="spinner"></span>Searching contract evidence…</div>
+                <form class="chat-form" id="chat-form">
+                  <label class="sr-only" for="chat-input">Your question</label>
+                  <textarea id="chat-input" rows="2" maxlength="5000" placeholder="Ask a question about your contract…" required></textarea>
+                  <div class="chat-form-footer"><span>Answers are based on retrieved contract evidence. Verify important terms against the source PDF.</span><button class="button button-primary" id="chat-send" type="submit">Send question <span>↑</span></button></div>
+                </form>
+              </article>
+              <aside class="panel assistant-help"><span class="help-icon">i</span><h3>Evidence-first answers</h3><p>Single Contract Mode scopes retrieval to the selected contract ID. All Contracts Mode searches saved contract PDFs and identifies the source contract for each result.</p><div class="help-divider"></div><p class="muted">Scanned PDFs without selectable text need OCR before they can be searched.</p></aside>
+            </div>
+          </section>
+
+          <section class="page-view" id="page-calendar">
+            <div class="section-intro">
+              <div><h2>Google Calendar</h2><p>Review upcoming contract events, renewals, and deadline reminders.</p></div>
+              <button class="button button-secondary" id="refresh-calendar">Refresh</button>
+            </div>
+            <article class="panel">
+              <div class="panel-heading calendar-heading">
+                <div><h3>Upcoming events</h3><p id="calendar-timezone">Showing the next 60 days.</p></div>
+                <label class="calendar-id-control"><span>Calendar ID</span><input id="calendar-id" type="text" maxlength="256" placeholder="Configured employee/shared calendar"></label>
+              </div>
+              <div class="table-wrap">
+                <table><thead><tr><th>Date and time</th><th>Event</th><th>Type</th><th>Contract</th><th>Details</th></tr></thead><tbody id="calendar-events"></tbody></table>
+              </div>
+              <p class="empty-state hidden" id="calendar-empty">No upcoming events were found.</p>
+              <p class="inline-status" id="calendar-detail" role="status"></p>
+            </article>
+            <article class="panel calendar-guidance">
+              <div class="panel-heading"><div><h3>Schedule through the AI assistant</h3><p>Ask it to check availability, create renewal or obligation reminders, or find events for a contract.</p></div><button class="button button-primary" data-navigate="assistant">Open AI assistant</button></div>
+              <p>New events, updates, deletions, and invitations are shown for your approval before Google Calendar is changed. Calendar reminders for vendor obligations are for internal monitoring; the vendor remains responsible for delivery.</p>
+            </article>
+          </section>
+
+          <section class="page-view" id="page-obligations">
+            <div class="section-intro"><div><h2>Obligations</h2><p>Track responsibilities, due dates, and completion status across contracts.</p></div><button class="button button-secondary" id="refresh-obligations">Refresh</button></div>
+            <article class="panel">
+              <div class="table-wrap"><table><thead><tr><th>Obligation</th><th>Contract</th><th>Responsible party</th><th>Due date</th><th>Status</th></tr></thead><tbody id="obligations-table"></tbody></table></div>
+              <p class="empty-state hidden" id="obligations-empty">No saved obligations found. Re-extract a contract from the Contracts page to sync its obligations.</p>
+            </article>
+          </section>
+
+          <section class="page-view" id="page-notifications">
+            <div class="section-intro"><div><h2>Notifications</h2><p>Review reminders before sending and inspect delivery history.</p></div><button class="button button-secondary" id="refresh-notifications">Refresh</button></div>
+            <article class="panel"><div class="panel-heading"><div><h3>Upcoming renewals</h3><p>Contract renewals due within 60 days</p></div></div><div class="table-wrap"><table><thead><tr><th>Contract</th><th>Due date</th><th>Type</th></tr></thead><tbody id="notification-renewals"></tbody></table></div><p class="empty-state hidden" id="notification-renewals-empty">No upcoming renewal dates.</p></article>
+            <article class="panel"><div class="panel-heading"><div><h3>Pending reminders</h3><p>Review recipient and message before approving</p></div></div><div class="notification-list" id="pending-notifications"></div><p class="empty-state hidden" id="pending-empty">No pending reminders.</p></article>
+            <article class="panel"><div class="panel-heading"><div><h3>Sent history</h3><p>SMTP emails and console previews are labelled separately</p></div></div><div class="table-wrap"><table><thead><tr><th>Recipient</th><th>Subject</th><th>Sent at</th><th>Delivery</th><th>Actions</th></tr></thead><tbody id="sent-notifications"></tbody></table></div><p class="empty-state hidden" id="sent-empty">No sent notification history.</p></article>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div class="toast-region" id="toast-region" aria-live="polite"></div>
+    <script src="/assets/app.js" defer></script>
+  </body>
+</html>
